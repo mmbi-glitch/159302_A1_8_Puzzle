@@ -1,325 +1,245 @@
 #include "puzzle.h"
 #include  <cmath>
-#include  <assert.h>
+#include  <cassert>
 
 using namespace std;
 
-//////////////////////////////////////////////////////////////
-//constructor
-//////////////////////////////////////////////////////////////
-Puzzle::Puzzle(const Puzzle &p) : path(p.path){
-	
-	for(int i=0; i < 3; i++){
-		for(int j=0; j < 3; j++){	
-		    board[i][j] = p.board[i][j];
-		    goalBoard[i][j] = p.goalBoard[i][j];
-		}
-	}	
-	
-	x0 = p.x0;
-	y0 = p.y0;
-	//path = p.path;
-	pathLength = p.pathLength;
-	hCost = p.hCost;
-	fCost = p.fCost;	
-	strBoard = toString(); //uses the board contents to generate the string equivalent
-	depth = p.depth;
-	
+// --------------- constructors ------------------ //
+
+
+Puzzle::Puzzle(const Puzzle &p) : path(p.path), board(), goalBoard() {
+    // init board, goal board
+    for (int i = 0; i < 3; i++) {
+        for (int j = 0; j < 3; j++) {
+            board[i][j] = p.board[i][j];
+            goalBoard[i][j] = p.goalBoard[i][j];
+        }
+    }
+    // init other fields
+    x0 = p.x0;
+    y0 = p.y0;
+    direction = p.direction;
+    pathLength = p.pathLength;
+    hCost = p.hCost;
+    fCost = p.fCost;
+    strBoard = toString();
+    depth = p.depth;
 }
 
-//////////////////////////////////////////////////////////////
-//constructor
-//inputs:  initial state, goal state
-//////////////////////////////////////////////////////////////
-Puzzle::Puzzle(string const elements, string const goal){
-	
-	int n;
-	
-	n = 0;
-	for(int i=0; i < 3; i++){
-		for(int j=0; j < 3; j++){	
-		    board[i][j] = elements[n] - '0';
-		    if(board[i][j] == 0){
-			    x0 = j;
-			    y0 = i;
-			 }
-		    n++;
-		} 
-	}
-		
-	///////////////////////
-	n = 0;
-	for(int i=0; i < 3; i++){
-		for(int j=0; j < 3; j++){	
-		    goalBoard[i][j] = goal[n] - '0';
-		    n++;
-		} 
-	}		
-	///////////////////////	
-	path = "";
-	pathLength=0;
-	hCost = 0;
-	fCost = 0;
-	depth = 0;
-	strBoard = toString();	
+Puzzle::Puzzle(string const elements, string const goal) : board(), goalBoard() {
+
+    // init the board
+    int n = 0;
+    for (int i = 0; i < 3; i++) {
+        for (int j = 0; j < 3; j++) {
+            board[i][j] = elements[n] - '0';
+            if (board[i][j] == 0) {
+                x0 = j;
+                y0 = i;
+            }
+            n++;
+        }
+    }
+
+    // init the goal board
+    n = 0;
+    for (int i = 0; i < 3; i++) {
+        for (int j = 0; j < 3; j++) {
+            goalBoard[i][j] = goal[n] - '0';
+            n++;
+        }
+    }
+    // init other fields
+    path = "";
+    direction = north;
+    pathLength = 0;
+    hCost = 0;
+    fCost = 0;
+    depth = 0;
+    strBoard = toString();
 }
 
+// ---------- check move functions - for pds ------------ //
 
-void Puzzle::setDepth(int d){
-	depth = d;
-}
+//bool Puzzle::canMoveLeft(int maxDepth) {
+//
+//    bool m = false;
+//    //put your implementations here
+//    return m;
+//}
+//
+//bool Puzzle::canMoveRight(int maxDepth) {
+//
+//    bool m = false;
+//    //put your implementations here
+//    return m;
+//}
+//
+//
+//bool Puzzle::canMoveUp(int maxDepth) {
+//
+//    bool m = false;
+//    //put your implementations here
+//    return m;
+//}
+//
+//bool Puzzle::canMoveDown(int maxDepth) {
+//
+//    bool m = false;
+//    //put your implementations here
+//    return m;
+//}
 
-int Puzzle::getDepth(){
-	return depth;
-}
+// ------------------ move functions ------------------- //
 
-void Puzzle::updateHCost(heuristicFunction hFunction){
-	hCost = h(hFunction);
-}
-
-void Puzzle::updateFCost(){
-	//fCost = ?
-}
-
-int Puzzle::getFCost(){
-	return fCost;
-}
-
-int Puzzle::getHCost(){
-	return hCost;
-}
-
-int Puzzle::getGCost(){
-	return pathLength;
-}
-
-//Heuristic function implementation
-int Puzzle::h(heuristicFunction hFunction){
-	
-	int sum=0;
-	int h=0;
-	int numOfMisplacedTiles=0;
-	
-	switch(hFunction){
-		case misplacedTiles:			      
-				//place your implementation here	
-                h = numOfMisplacedTiles; 					
-		        break;
-		         
-		case manhattanDistance:
-		        //place your implementation here
-		        
-		        h = sum; 					
-		        break;         
-		           
-	};
-	
-	return h;
-	
+Puzzle *Puzzle::moveLeft() {
+    // create a copy of the current state
+    auto *p = new Puzzle(*this);
+    // change fields only if move is possible
+    if (canMoveLeft()) {
+        p->board[y0][x0] = p->board[y0][x0 - 1];
+        p->board[y0][x0 - 1] = 0;
+        p->x0--;
+        p->path = path + "L";
+        p->pathLength = pathLength + 1;
+        p->depth = depth + 1;
+        p->direction = west;
+    }
+    p->strBoard = p->toString();
+    return p;
 }
 
 
-//converts board state into its string representation
-string Puzzle::toString(){
-  int n;
-  string stringPath;
-  
-  n=0;
-  for(int i=0; i < 3; i++){
-		for(int j=0; j < 3; j++){			    
-		    stringPath.insert(stringPath.end(), board[i][j] + '0');
-		    n++;
-		} 
-  }
-  
-//  cout << "toString = " << stringPath << endl;
-  
-  return stringPath;
+Puzzle *Puzzle::moveRight() {
+    // create a copy of the current state
+    auto *p = new Puzzle(*this);
+    // change fields only if move is possible
+    if (canMoveRight()) {
+        p->board[y0][x0] = p->board[y0][x0 + 1];
+        p->board[y0][x0 + 1] = 0;
+        p->x0++;
+        p->path = path + "R";
+        p->pathLength = pathLength + 1;
+        p->depth = depth + 1;
+        p->direction = east;
+    }
+    p->strBoard = p->toString();
+    return p;
 }
 
 
+Puzzle *Puzzle::moveUp() {
+    // create a copy of the current state
+    auto *p = new Puzzle(*this);
+    // change fields only if move is possible
+    if (canMoveUp()) {
+        p->board[y0][x0] = p->board[y0 - 1][x0];
+        p->board[y0 - 1][x0] = 0;
+        p->y0--;
+        p->path = path + "U";
+        p->pathLength = pathLength + 1;
+        p->depth = depth + 1;
+        p->direction = north;
+    }
+    p->strBoard = p->toString();
 
-bool Puzzle::goalMatch(){
-	bool result=false;
-    
-    //this is incomplete...
-	return result;
+    return p;
+
 }
 
-bool Puzzle::canMoveLeft(){
-   return (x0 > 0);
-	
+Puzzle *Puzzle::moveDown() {
+    // create a copy of the current state
+    Puzzle *p = new Puzzle(*this);
+    // change fields only if move is possible
+    if (y0 < 2) {
+        p->board[y0][x0] = p->board[y0 + 1][x0];
+        p->board[y0 + 1][x0] = 0;
+        p->y0++;
+        p->path = path + "D";
+        p->pathLength = pathLength + 1;
+        p->depth = depth + 1;
+        p->direction = south;
+    }
+    p->strBoard = p->toString();
+    return p;
 }
 
-const string Puzzle::getPath(){
-	return path;
+// --------------- updaters / a* functions -------------- //
+
+void Puzzle::updateHCost(heuristicFunction hFunction) {
+    hCost = calcHeuristic(hFunction);
 }
 
-bool Puzzle::canMoveRight(){
-
-   return (x0 < 2);
-	
+void Puzzle::updateFCost(heuristicFunction hFunction) {
+    updateHCost(hFunction);
+    fCost = pathLength + hCost;
 }
 
-
-bool Puzzle::canMoveUp(){
-
-   return (y0 > 0);
-	
+int Puzzle::calcHeuristic(heuristicFunction hFunction) {
+    int sum = 0;
+    int h = 0;
+    int numOfMisplacedTiles = 0;
+    switch (hFunction) {
+        case misplacedTiles:
+            for (int i = 0; i < 3; i++) {
+                for (int j = 0; j < 3; j++) {
+                    if (i == y0 && j == x0) {
+                        continue;
+                    }
+                    if (board[i][j] != goalBoard[i][j]) {
+                        numOfMisplacedTiles++;
+                    }
+                }
+            }
+            h = numOfMisplacedTiles;
+            break;
+        case manhattanDistance:
+            for (int i = 0; i < 3; i++) {
+                for (int j = 0; j < 3; j++) {
+                    if (i == y0 && j == x0) {
+                        continue;
+                    }
+                    sum += ((int) abs(board[j] - goalBoard[j]) + (int) abs(board[i] - goalBoard[i]));
+                }
+            }
+            h = sum;
+            break;
+    };
+    return h;
 }
 
-bool Puzzle::canMoveDown(){
+// ---------------------- helpers -------------------- //
 
-   return (y0 < 2);
-	
+string Puzzle::toString() {
+    int n;
+    string stringPath;
+    n = 0;
+    for (int i = 0; i < 3; i++) {
+        for (int j = 0; j < 3; j++) {
+            stringPath.insert(stringPath.end(), board[i][j] + '0');
+            n++;
+        }
+    }
+    return stringPath;
 }
 
-///////////////////////////////////////////////
-//these functions will be useful for Progressive Deepening Search 
-
-bool Puzzle::canMoveLeft(int maxDepth){
-  	
-  	bool m=false;
-  	//put your implementations here
-  	return m; 
-}
-bool Puzzle::canMoveRight(int maxDepth){
-   
-  	bool m=false;
-  	//put your implementations here
-  	return m; 
+bool Puzzle::goalMatch() {
+    for (int i = 0; i < 3; i++) {
+        for (int j = 0; j < 3; j++) {
+            if (board[i][j] != goalBoard[i][j]) {
+                return false;
+            }
+        }
+    }
+    return true;
 }
 
-
-bool Puzzle::canMoveUp(int maxDepth){
-   
-  	bool m=false;
-  	//put your implementations here
-  	return m; 
-}
-
-bool Puzzle::canMoveDown(int maxDepth){
-   
-  	bool m=false;
-  	//put your implementations here
-  	return m; 
-}
-
-///////////////////////////////////////////////
-
-Puzzle *Puzzle::moveLeft(){
-	
-	Puzzle *p = new Puzzle(*this);
-	
-	
-   if(x0 > 0){
-		
-		p->board[y0][x0] = p->board[y0][x0-1];
-		p->board[y0][x0-1] = 0;
-		
-		p->x0--;
-		
-		p->path = path + "L";
-		p->pathLength = pathLength + 1;  
-		p->depth = depth + 1; 
-		
-		
-	}
-	p->strBoard = p->toString();
-
-	return p;
-	
-}
-
-
-Puzzle *Puzzle::moveRight(){
-	
-   Puzzle *p = new Puzzle(*this);
-	
-	
-   if(x0 < 2){
-		
-		p->board[y0][x0] = p->board[y0][x0+1];
-		p->board[y0][x0+1] = 0;
-		
-		p->x0++;
-		
-		p->path = path + "R";
-		p->pathLength = pathLength + 1; 
-     	
-		p->depth = depth + 1;
-		
-	}
-	
-	p->strBoard = p->toString();
-	
-	return p;
-	
-}
-
-
-Puzzle *Puzzle::moveUp(){
-	
-   Puzzle *p = new Puzzle(*this);
-	
-	
-   if(y0 > 0){
-		
-		p->board[y0][x0] = p->board[y0-1][x0];
-		p->board[y0-1][x0] = 0;
-		
-		p->y0--;
-		
-		p->path = path + "U";
-		p->pathLength = pathLength + 1;  
-	
-		p->depth = depth + 1;
-		
-	}
-	p->strBoard = p->toString();
-	
-	return p;
-	
-}
-
-Puzzle *Puzzle::moveDown(){
-	
-   Puzzle *p = new Puzzle(*this);
-	
-	
-   if(y0 < 2){
-		
-		p->board[y0][x0] = p->board[y0+1][x0];
-		p->board[y0+1][x0] = 0;
-		
-		p->y0++;
-		
-		p->path = path + "D";
-		p->pathLength = pathLength + 1;  
-		
-		p->depth = depth + 1;
-		
-	}
-	p->strBoard = p->toString();	
-	
-	return p;
-	
-}
-
-/////////////////////////////////////////////////////
-
-
-void Puzzle::printBoard(){
-	cout << "board: "<< endl;
-	for(int i=0; i < 3; i++){
-		for(int j=0; j < 3; j++){	
-		  cout << endl << "board[" << i << "][" << j << "] = " << board[i][j];
-		}
-	}
-	cout << endl;
-	
-}
-
-int Puzzle::getPathLength(){
-	return pathLength;
+void Puzzle::printBoard() {
+    cout << "board: " << endl;
+    for (int i = 0; i < 3; i++) {
+        for (int j = 0; j < 3; j++) {
+            cout << endl << "board[" << i << "][" << j << "] = " << board[i][j];
+        }
+    }
+    cout << endl;
 }

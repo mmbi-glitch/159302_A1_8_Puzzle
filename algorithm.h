@@ -1,6 +1,5 @@
-
-#ifndef __ALGORITHM_H__
-#define __ALGORITHM_H__
+#ifndef ALGORITHM_H
+#define ALGORITHM_H
 
 #include <ctime>
 #include <string>

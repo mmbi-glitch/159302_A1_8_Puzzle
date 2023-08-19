@@ -1,7 +1,4 @@
-
-
 #include "algorithm.h"
-
 using namespace std;
 
 

@@ -1,7 +1,7 @@
 //////////////////////////////////////////////////////////////////////////
 //  8-PUZZLE PROBLEM
 //  
-//  Start-up codes by n.h.reyes@massey.ac.nz
+//  Start-up codes by n.calcHeuristic.reyes@massey.ac.nz
 //
 //  Name(s):
 //  Date:
@@ -641,7 +641,7 @@ try{
         else if (algorithmSelected == "astar_explist_manhattan") {
 
             
-            path = aStar_ExpandedList(initialState, goalState, pathLength, numOfStateExpansions, maxQLength, actualRunningTime, numOfDeletionsFromMiddleOfHeap,numOfLocalLoopsAvoided ,numOfAttemptedNodeReExpansions, manhattanDistance);
+            path = aStar_ExpandedList(initialState, goalState, pathLength, numOfStateExpansions, maxQLength, actualRunningTime, numOfDeletionsFromMiddleOfHeap, numOfLocalLoopsAvoided , numOfAttemptedNodeReExpansions, manhattanDistance);
 
         }
 
