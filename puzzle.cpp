@@ -18,7 +18,10 @@ Puzzle::Puzzle(const Puzzle &p) : path(p.path), board(), goalBoard() {
     // init other fields
     x0 = p.x0;
     y0 = p.y0;
+    entry = p.entry;
+    priority = p.priority;
     direction = p.direction;
+//    path = p.path;
     pathLength = p.pathLength;
     hCost = p.hCost;
     fCost = p.fCost;
@@ -52,6 +55,8 @@ Puzzle::Puzzle(string const elements, string const goal) : board(), goalBoard() 
     // init other fields
     path = "";
     direction = north;
+    priority = 0;
+    entry = 0;
     pathLength = 0;
     hCost = 0;
     fCost = 0;
@@ -183,7 +188,7 @@ int Puzzle::calcHeuristic(heuristicFunction hFunction) {
         case misplacedTiles:
             for (int i = 0; i < 3; i++) {
                 for (int j = 0; j < 3; j++) {
-                    if (i == y0 && j == x0) {
+                    if ((j == x0 && i == y0)) {
                         continue;
                     }
                     if (board[i][j] != goalBoard[i][j]) {
@@ -235,11 +240,47 @@ bool Puzzle::goalMatch() {
 }
 
 void Puzzle::printBoard() {
-    cout << "board: " << endl;
     for (int i = 0; i < 3; i++) {
         for (int j = 0; j < 3; j++) {
-            cout << endl << "board[" << i << "][" << j << "] = " << board[i][j];
+            cout << board[i][j] << " ";
         }
+        cout << endl;
     }
     cout << endl;
+}
+
+void Puzzle::printGoalBoard() {
+    for (int i = 0; i < 3; i++) {
+        for (int j = 0; j < 3; j++) {
+            cout << goalBoard[i][j] << " ";
+        }
+        cout << endl;
+    }
+    cout << endl;
+}
+
+// factorial
+int Puzzle::fact(int n) {
+    if (n == 1) {
+        return 1;
+    }
+    return n * fact(n - 1);
+}
+
+
+int Puzzle::hash() {
+    string key = strBoard;
+    int hash = 0;
+    while (key.length() > 1) {
+        int smaller = 0;
+        for (int i = 1; i < key.length(); i++) {
+            if ((int) key[i] < (int) key[0]) {
+                smaller++;
+            }
+        }
+        hash += smaller * fact((int) key.length() - 1);
+        key = key.substr(1, key.length() - 1);
+    }
+//    cout << "HASH = " << hash << endl;
+    return hash;
 }

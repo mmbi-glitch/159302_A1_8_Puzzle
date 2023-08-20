@@ -6,6 +6,8 @@
 
 using namespace std;
 
+#define MAX_STATES 362880
+
 enum heuristicFunction{misplacedTiles, manhattanDistance};
 
 enum direction{north, east, south, west};
@@ -17,6 +19,8 @@ private:
     string path;
     direction direction;
     string strBoard;
+    int priority;
+    int entry;
     int pathLength;
     int hCost;
     int fCost;
@@ -37,12 +41,16 @@ public:
     // --------------- setters ------------------ //
 
     inline void setDepth(int d) { depth = d; }
+    inline void setEntry(int e) { entry = e; }
+    inline void setPriority(int p) { priority = p; }
 
     // --------------- getters ------------------ //
 
     inline enum direction getDir() { return direction; }
     inline const string getPath() { return path; }
     inline int getDepth() { return depth; }
+    inline int getPriority() { return priority; }
+    inline int getEntry() { return entry; }
     inline int getLength() { return pathLength; }
     inline int getFCost() { return fCost; }
     inline int getHCost() { return hCost; }
@@ -79,9 +87,10 @@ public:
     // ----------- helpers ----------- //
 
     void printBoard();
+    void printGoalBoard();
     bool goalMatch();
     string toString();
-    int hash(string key);
+    int hash();
     int fact(int n);
 };
 
