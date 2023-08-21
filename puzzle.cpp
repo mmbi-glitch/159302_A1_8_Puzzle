@@ -199,13 +199,19 @@ int Puzzle::calcHeuristic(heuristicFunction hFunction) {
             h = numOfMisplacedTiles;
             break;
         case manhattanDistance:
+            string boardPos[9]{};
+            string goalPos[9]{};
+            // first, have to find out where the numbers are in the goal board and current board
             for (int i = 0; i < 3; i++) {
                 for (int j = 0; j < 3; j++) {
-                    if (i == y0 && j == x0) {
-                        continue;
-                    }
-                    sum += ((int) abs(board[j] - goalBoard[j]) + (int) abs(board[i] - goalBoard[i]));
+                    boardPos[board[i][j]] = to_string(i) + to_string(j);
+                    goalPos[goalBoard[i][j]] = to_string(i) + to_string(j);
                 }
+            }
+            // next, calc manhattan distance, don't include blank tile
+            for (int i = 1; i < 9; i++) {
+                sum += (abs((boardPos[i][1] - '0') - (goalPos[i][1] - '0'))
+                        + abs((boardPos[i][0] - '0') - (goalPos[i][0] - '0')));
             }
             h = sum;
             break;
@@ -232,6 +238,17 @@ bool Puzzle::goalMatch() {
     for (int i = 0; i < 3; i++) {
         for (int j = 0; j < 3; j++) {
             if (board[i][j] != goalBoard[i][j]) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+bool Puzzle::stateMatch(Puzzle &other) {
+    for (int i = 0; i < 3; i++) {
+        for (int j = 0; j < 3; j++) {
+            if (board[i][j] != other.board[i][j]) {
                 return false;
             }
         }

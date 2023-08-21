@@ -89,6 +89,7 @@ public:
     void printBoard();
     void printGoalBoard();
     bool goalMatch();
+    bool stateMatch(Puzzle &other);
     string toString();
     int hash();
     int fact(int n);
