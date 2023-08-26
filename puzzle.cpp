@@ -6,7 +6,6 @@ using namespace std;
 
 // --------------- constructors ------------------ //
 
-
 Puzzle::Puzzle(const Puzzle &p) : path(p.path), board(), goalBoard() {
     // init board, goal board
     for (int i = 0; i < 3; i++) {
@@ -18,9 +17,6 @@ Puzzle::Puzzle(const Puzzle &p) : path(p.path), board(), goalBoard() {
     // init other fields
     x0 = p.x0;
     y0 = p.y0;
-    entry = p.entry;
-    priority = p.priority;
-    direction = p.direction;
 //    path = p.path;
     pathLength = p.pathLength;
     hCost = p.hCost;
@@ -54,9 +50,6 @@ Puzzle::Puzzle(string const elements, string const goal) : board(), goalBoard() 
     }
     // init other fields
     path = "";
-    direction = north;
-    priority = 0;
-    entry = 0;
     pathLength = 0;
     hCost = 0;
     fCost = 0;
@@ -108,7 +101,6 @@ Puzzle *Puzzle::moveLeft() {
         p->path = path + "L";
         p->pathLength = pathLength + 1;
         p->depth = depth + 1;
-        p->direction = west;
     }
     p->strBoard = p->toString();
     return p;
@@ -126,7 +118,6 @@ Puzzle *Puzzle::moveRight() {
         p->path = path + "R";
         p->pathLength = pathLength + 1;
         p->depth = depth + 1;
-        p->direction = east;
     }
     p->strBoard = p->toString();
     return p;
@@ -144,7 +135,6 @@ Puzzle *Puzzle::moveUp() {
         p->path = path + "U";
         p->pathLength = pathLength + 1;
         p->depth = depth + 1;
-        p->direction = north;
     }
     p->strBoard = p->toString();
 
@@ -163,7 +153,6 @@ Puzzle *Puzzle::moveDown() {
         p->path = path + "D";
         p->pathLength = pathLength + 1;
         p->depth = depth + 1;
-        p->direction = south;
     }
     p->strBoard = p->toString();
     return p;
@@ -284,7 +273,8 @@ int Puzzle::fact(int n) {
     return n * fact(n - 1);
 }
 
-
+// this hash function uses a concept called permutation ranking
+// source: https://tryalgo.org/en/permutations/2016/09/05/permutation-rank/
 int Puzzle::hash() {
     string key = strBoard;
     int hash = 0;
@@ -298,6 +288,5 @@ int Puzzle::hash() {
         hash += smaller * fact((int) key.length() - 1);
         key = key.substr(1, key.length() - 1);
     }
-//    cout << "HASH = " << hash << endl;
     return hash;
 }

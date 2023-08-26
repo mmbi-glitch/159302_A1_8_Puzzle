@@ -1,107 +1,104 @@
 #include "algorithm.h"
 #include <vector>
 #include <algorithm>
-
 using namespace std;
+
+// global variables
+
+vector<Puzzle> priorityQueue;
+bool expList[MAX_STATES];
+int costList[MAX_STATES];
+Puzzle currentState;
 
 ///////////////////////////////////////////////////////////////////////////////////////////
 //
 // Search Algorithm:  UC with Strict Expanded List
 //
-// Move Generator:  N-E-S-W
+// Move Generator:  N, E, S, W
 //
 ////////////////////////////////////////////////////////////////////////////////////////////
 
 // comparators - as lambdas
 
 auto comp_uc = [](Puzzle &lhs, Puzzle &rhs) {
-    // what I don't get it is why the least recent entry is chosen first in case of a tie???
-
-    // sort by minimum length first, then by minimum entry - smaller space complexity
-    return lhs.getLength() > rhs.getLength() && lhs.getEntry() > rhs.getEntry();
-
-    // sort by minimum entry first, then by minimum path length - higher space complexity
-//    return lhs.getEntry() > rhs.getEntry() && lhs.getLength() > rhs.getLength();
+    return lhs.getLength() > rhs.getLength();
 };
 
 auto comp_astar = [](Puzzle &lhs, Puzzle &rhs) {
     return lhs.getFCost() > rhs.getFCost();
 };
 
-void print_state(Puzzle &state) {
-    cout << "ENTRY = " << state.getEntry() << endl;
-    cout << "PRIORITY = " << state.getPriority() << endl;
-    cout << "G COST = " << state.getGCost() << endl;
-    cout << "H COST = " << state.getHCost() << endl;
-    cout << "F COST = " << state.getFCost() << endl;
-    switch (state.getDir()) {
-        case north:
-            cout << "DIR = N" << endl;
-            break;
-        case east:
-            cout << "DIR = E" << endl;
-            break;
-        case south:
-            cout << "DIR = S" << endl;
-            break;
-        case west:
-            cout << "DIR = W" << endl;
-            break;
-    }
-    state.printBoard();
-    cout << endl;
+// function that initializes necessary variables needed for the algorithm
+void init_algo(string const initialState, string const goalState, bool aStar) {
+    currentState = Puzzle(initialState, goalState);
+    priorityQueue = vector<Puzzle>(1, currentState);
+    if (aStar) make_heap(priorityQueue.begin(), priorityQueue.end(), comp_astar);
+    else make_heap(priorityQueue.begin(), priorityQueue.end(), comp_uc);
+    fill_n(expList, MAX_STATES, false);
+    fill_n(costList, MAX_STATES, -1);
 }
 
-void print_pq(vector<Puzzle> &pq) {
-    for (auto state: pq) {
-        cout << "ENTRY = " << state.getEntry() << endl;
-        cout << "PRIORITY = " << state.getPriority() << endl;
-        cout << "G COST = " << state.getGCost() << endl;
-        cout << "H COST = " << state.getHCost() << endl;
-        cout << "F COST = " << state.getFCost() << endl;
-        switch (state.getDir()) {
-            case north:
-                cout << "DIR = N" << endl;
-                break;
-            case east:
-                cout << "DIR = E" << endl;
-                break;
-            case south:
-                cout << "DIR = S" << endl;
-                break;
-            case west:
-                cout << "DIR = W" << endl;
-                break;
+// function that adds a child state to the queue if all requirements are met
+// also removes any longer paths from the queue
+// note: code is a bit messy because of the need to change between astar and uc
+void add_child_state(Puzzle &childState, bool checkMove, bool aStar, int &numDeletions) {
+
+    // first, check the move is valid and the child state is not in the expanded list
+    if (checkMove && !expList[childState.hash()]) {
+        // if all good, check the status of the child state - has it been explored yet? or is it a shorter path?
+        // in either case, we want to add it to the queue
+        if (costList[childState.hash()] == -1 ||
+        ((childState.getLength() < costList[childState.hash()] && !aStar) || (childState.getFCost() < costList[childState.hash()] && aStar))) {
+            // in the second case, we also want to remove the longer path first
+            if (costList[childState.hash()] != -1 &&
+            ((childState.getLength() < costList[childState.hash()] && !aStar) || (childState.getFCost() < costList[childState.hash()] && aStar))) {
+                for (int i = 0; i < priorityQueue.size(); i++) {
+                    if ((priorityQueue[i].stateMatch(childState) && priorityQueue[i].getLength() > childState.getLength() && !aStar) ||
+                        (priorityQueue[i].stateMatch(childState) && priorityQueue[i].getFCost() > childState.getFCost() && aStar)) {
+                        priorityQueue.erase(priorityQueue.begin() + i);
+                        numDeletions++;
+                        break;
+                    }
+                }
+                // after removing an element from the middle of the heap, we need to fix it again
+                if (aStar) make_heap(priorityQueue.begin(), priorityQueue.end(), comp_astar);
+                else make_heap(priorityQueue.begin(), priorityQueue.end(), comp_uc);
+            }
+            // add the child state to the queue, record the new shorter path in the cost list
+            priorityQueue.push_back(childState);
+            if (aStar) {
+                push_heap(priorityQueue.begin(), priorityQueue.end(), comp_astar);
+                costList[childState.hash()] = childState.getFCost();
+            }
+            else {
+                push_heap(priorityQueue.begin(), priorityQueue.end(), comp_uc);
+                costList[childState.hash()] = childState.getLength();
+            }
         }
-        state.printBoard();
-        cout << endl;
     }
 }
 
-string uc_explist(string const initialState, string const goalState, int &pathLength, int &numOfStateExpansions,
-                  int &maxQLength,
-                  float &actualRunningTime, int &numOfDeletionsFromMiddleOfHeap, int &numOfLocalLoopsAvoided,
-                  int &numOfAttemptedNodeReExpansions) {
-
+string uc_explist(
+        string const initialState,
+        string const goalState,
+        int &pathLength,
+        int &numOfStateExpansions,
+        int &maxQLength,
+        float &actualRunningTime,
+        int &numOfDeletionsFromMiddleOfHeap,
+        int &numOfLocalLoopsAvoided,
+        int &numOfAttemptedNodeReExpansions
+) {
     // local variables
-    vector<Puzzle> priorityQueue;
-    bool expList[MAX_STATES];
-    int costList[MAX_STATES];
-    int priority = MAX_STATES;
-    int entries = 0;
     string path;
     clock_t startTime;
-    Puzzle currentState = Puzzle(initialState, goalState);
 
     // start of simulation
     actualRunningTime = 0.0;
     startTime = clock();
 
-    // S1. Initialize priority queue (with start state), expanded list (with all false), shortest path list (with all -1)
-    priorityQueue = vector<Puzzle>(1, currentState);
-    make_heap(priorityQueue.begin(), priorityQueue.end(), comp_uc);
-    fill_n(expList, MAX_STATES, false);
-    fill_n(costList, MAX_STATES, -1);
+    // S1. Initialize the algorithm (i.e. init priority queue, expanded list, cost list)
+    init_algo(initialState, goalState, false);
 
     // S2-A. Run the algorithm until the queue becomes empty
     while (!priorityQueue.empty()) {
@@ -109,7 +106,7 @@ string uc_explist(string const initialState, string const goalState, int &pathLe
         // S2-B. Pull the front state off the queue
         currentState = priorityQueue.front();
 
-        // S3. If it's the goal, return the current state
+        // S3. If it's the goal, stop
         if (currentState.goalMatch()) {
             pathLength = currentState.getLength();
             path = currentState.getPath();
@@ -124,7 +121,6 @@ string uc_explist(string const initialState, string const goalState, int &pathLe
         priorityQueue.pop_back();
 
         // S5-A. If state is in expanded, go back to start
-
         if (expList[currentState.hash()]) {
             numOfAttemptedNodeReExpansions++;
             continue;
@@ -133,114 +129,27 @@ string uc_explist(string const initialState, string const goalState, int &pathLe
         // S5-B. Otherwise, add state to expanded list
         expList[currentState.hash()] = true;
 
-        // S6. Find all possible children that are already not in expanded list
-
+        // S6. Find all possible children that are already not in expanded list (checked later)
         Puzzle upState = *currentState.moveUp();
         Puzzle rightState = *currentState.moveRight();
         Puzzle downState = *currentState.moveDown();
         Puzzle leftState = *currentState.moveLeft();
 
-        // keep track of which step in the simulation the states entered the queue
-        upState.setEntry(entries);
-        rightState.setEntry(entries);
-        downState.setEntry(entries);
-        leftState.setEntry(entries);
-
-        // S7. Add all the extended paths to front of Q. If descendant state
-        // already in Q, keep only shorter path to state in Q.
-
-        bool shorterUp = false;
-        bool shorterRight = false;
-        bool shorterDown = false;
-        bool shorterLeft = false;
-
+        // S7. Add all the extended paths to front of Q.
+        // If descendant state already in Q, remove the longer path and keep only shorter path to state in Q.
         // Push the states into the queue in the correct order - N, E, S, W
-        if (currentState.canMoveUp() && !expList[upState.hash()]) {
-            if (costList[upState.hash()] == -1 ||
-                upState.getLength() < costList[upState.hash()]) {
-                // keep track of whether a shorter path is being added to the queue
-                if (costList[upState.hash()] != -1 &&
-                    upState.getLength() < costList[upState.hash()]) {
-                    shorterUp = true;
-                }
-                priorityQueue.push_back(upState);
-                push_heap(priorityQueue.begin(), priorityQueue.end(), comp_uc);
-                costList[upState.hash()] = upState.getLength();
-            }
-        }
-        if (currentState.canMoveRight() && !expList[rightState.hash()]) {
-            if (costList[rightState.hash()] == -1 ||
-                rightState.getLength() < costList[rightState.hash()]) {
-                // keep track of whether a shorter path is being added to the queue
-                if (costList[rightState.hash()] != -1 &&
-                    rightState.getLength() < costList[rightState.hash()]) {
-                    shorterRight = true;
-                }
-                priorityQueue.push_back(rightState);
-                push_heap(priorityQueue.begin(), priorityQueue.end(), comp_uc);
-                costList[rightState.hash()] = rightState.getLength();
+        add_child_state(upState, currentState.canMoveUp(), false, numOfDeletionsFromMiddleOfHeap);
+        add_child_state(rightState, currentState.canMoveRight(), false, numOfDeletionsFromMiddleOfHeap);
+        add_child_state(downState, currentState.canMoveDown(), false, numOfDeletionsFromMiddleOfHeap);
+        add_child_state(leftState, currentState.canMoveLeft(), false, numOfDeletionsFromMiddleOfHeap);
 
-            }
-        }
-        if (currentState.canMoveDown() && !expList[downState.hash()]) {
-            if (costList[downState.hash()] == -1 ||
-                downState.getLength() < costList[downState.hash()]) {
-                // keep track of whether a shorter path is being added to the queue
-                if ((costList[downState.hash()] != -1 &&
-                     downState.getLength() < costList[downState.hash()])) {
-                    shorterDown = true;
-                }
-                priorityQueue.push_back(downState);
-                push_heap(priorityQueue.begin(), priorityQueue.end(), comp_uc);
-                costList[downState.hash()] = downState.getLength();
-            }
-        }
-        if (currentState.canMoveLeft() && !expList[leftState.hash()]) {
-            if (costList[leftState.hash()] == -1 ||
-                leftState.getLength() < costList[leftState.hash()]) {
-                // keep track of whether a shorter path is being added to the queue
-                if (costList[leftState.hash()] != -1 &&
-                    leftState.getLength() < costList[leftState.hash()]) {
-                    shorterLeft = true;
-                }
-                priorityQueue.push_back(leftState);
-                push_heap(priorityQueue.begin(), priorityQueue.end(), comp_uc);
-                costList[leftState.hash()] = leftState.getLength();
-            }
-        }
-
-        // if any shorter paths exist, remove the longer ones from the queue - room for optimization
-        if (shorterUp || shorterRight || shorterDown || shorterLeft) {
-            auto it = priorityQueue.begin();
-            while (it != priorityQueue.end())
-            {
-                if ((it->stateMatch(upState) && it->getFCost() > costList[upState.hash()] && shorterUp) ||
-                    (it->stateMatch(rightState) && it->getFCost() > costList[rightState.hash()] && shorterRight) ||
-                    (it->stateMatch(downState) && it->getFCost() > costList[downState.hash()] && shorterDown) ||
-                    (it->stateMatch(leftState) && it->getFCost() > costList[leftState.hash()] && shorterLeft)) {
-                    numOfDeletionsFromMiddleOfHeap++;
-                    // since erase invalidates the iterator, use returned iterator
-                    it = priorityQueue.erase(it);
-                }
-                else {
-                    it++;
-                }
-            }
-            make_heap(priorityQueue.begin(), priorityQueue.end(), comp_astar);
-        }
-
-        entries++;
-    }
-
-    // keep track of the maximum queue length
-    if (maxQLength < priorityQueue.size()) {
-        maxQLength = (int) priorityQueue.size();
+        // keep track of the maximum queue length
+        if (maxQLength < priorityQueue.size()) maxQLength = (int) priorityQueue.size();
     }
 
     // end of simulation
     actualRunningTime = ((float) (clock() - startTime) / CLOCKS_PER_SEC);
     return path;
-
 }
 
 
@@ -248,32 +157,31 @@ string uc_explist(string const initialState, string const goalState, int &pathLe
 //
 // Search Algorithm:  A* with the Strict Expanded List
 //
-// Move Generator:  
+// Move Generator: N, E, S, W
 //
 ////////////////////////////////////////////////////////////////////////////////////////////
-string aStar_ExpandedList(string const initialState, string const goalState, int &pathLength, int &numOfStateExpansions,
-                          int &maxQLength,
-                          float &actualRunningTime, int &numOfDeletionsFromMiddleOfHeap, int &numOfLocalLoopsAvoided,
-                          int &numOfAttemptedNodeReExpansions, heuristicFunction heuristic) {
-// local variables
-    vector<Puzzle> priorityQueue;
-    bool expList[MAX_STATES];
-    int costList[MAX_STATES];
-    int priority = MAX_STATES;
-    int entries = 0;
+string aStar_ExpandedList(
+        string const initialState,
+        string const goalState,
+        int &pathLength,
+        int &numOfStateExpansions,
+        int &maxQLength,
+        float &actualRunningTime,
+        int &numOfDeletionsFromMiddleOfHeap,
+        int &numOfLocalLoopsAvoided,
+        int &numOfAttemptedNodeReExpansions,
+        heuristicFunction heuristic
+) {
+    // local variables
     string path;
     clock_t startTime;
-    Puzzle currentState = Puzzle(initialState, goalState);
 
     // start of simulation
     actualRunningTime = 0.0;
     startTime = clock();
 
-    // S1. Initialize priority queue (with start state), expanded list (with all false), shortest path list (with all -1)
-    priorityQueue = vector<Puzzle>(1, currentState);
-    make_heap(priorityQueue.begin(), priorityQueue.end(), comp_astar);
-    fill_n(expList, MAX_STATES, false);
-    fill_n(costList, MAX_STATES, -1);
+    // S1. Initialize the algorithm (i.e. init priority queue, expanded list, cost list)
+    init_algo(initialState, goalState, true);
 
     // S2-A. Run the algorithm until the queue becomes empty
     while (!priorityQueue.empty()) {
@@ -281,7 +189,7 @@ string aStar_ExpandedList(string const initialState, string const goalState, int
         // S2-B. Pull the front state off the queue
         currentState = priorityQueue.front();
 
-        // S3. If it's the goal, return the current state
+        // S3. If it's the goal, stop
         if (currentState.goalMatch()) {
             pathLength = currentState.getLength();
             path = currentState.getPath();
@@ -304,7 +212,7 @@ string aStar_ExpandedList(string const initialState, string const goalState, int
         // S5-B. Otherwise, add state to expanded list
         expList[currentState.hash()] = true;
 
-        // S6. Find all possible children that are already not in expanded list
+        // S6. Find all possible children that are already not in expanded list (checked later)
         Puzzle upState = *currentState.moveUp();
         Puzzle rightState = *currentState.moveRight();
         Puzzle downState = *currentState.moveDown();
@@ -316,112 +224,19 @@ string aStar_ExpandedList(string const initialState, string const goalState, int
         downState.updateFCost(heuristic);
         leftState.updateFCost(heuristic);
 
-        // S7. Add all the extended paths to front of Q. If descendant state
-        // already in Q, keep only shorter path to state in Q.
-
-        bool shorterUp = false;
-        bool shorterRight = false;
-        bool shorterDown = false;
-        bool shorterLeft = false;
-
+        // S7. Add all the extended paths to front of Q.
+        // If descendant state already in Q, keep only shorter path to state in Q.
         // Push the states into the queue in the correct order - N, E, S, W
-        if (currentState.canMoveUp() && !expList[upState.hash()]) {
-            if (costList[upState.hash()] == -1 || upState.getFCost() < costList[upState.hash()]) {
-                // keep track of whether a shorter path is being added to the queue
-                if (costList[upState.hash()] != -1 && upState.getFCost() < costList[upState.hash()]) {
-                    shorterUp = true;
-                }
-                priorityQueue.push_back(upState);
-                push_heap(priorityQueue.begin(), priorityQueue.end(), comp_astar);
-                costList[upState.hash()] = upState.getFCost();
-            }
-        }
-        if (currentState.canMoveRight() && !expList[rightState.hash()]) {
-            if (costList[rightState.hash()] == -1 || rightState.getFCost() < costList[rightState.hash()]) {
-                // keep track of whether a shorter path is being added to the queue
-                if (costList[rightState.hash()] != -1 && rightState.getFCost() < costList[rightState.hash()]) {
-                    shorterRight = true;
-                }
-                priorityQueue.push_back(rightState);
-                push_heap(priorityQueue.begin(), priorityQueue.end(), comp_astar);
-                costList[rightState.hash()] = rightState.getFCost();
-
-            }
-        }
-        if (currentState.canMoveDown() && !expList[downState.hash()]) {
-            if (costList[downState.hash()] == -1 || downState.getFCost() < costList[downState.hash()]) {
-                // keep track of whether a shorter path is being added to the queue
-                if (costList[downState.hash()] != -1 && downState.getFCost() < costList[downState.hash()]) {
-                    shorterDown = true;
-                }
-                priorityQueue.push_back(downState);
-                push_heap(priorityQueue.begin(), priorityQueue.end(), comp_astar);
-                costList[downState.hash()] = downState.getFCost();
-
-            }
-        }
-        if (currentState.canMoveLeft() && !expList[leftState.hash()]) {
-            if (costList[leftState.hash()] == -1 || leftState.getFCost() < costList[leftState.hash()]) {
-                // keep track of whether a shorter path is being added to the queue
-                if (costList[leftState.hash()] != -1 && leftState.getFCost() < costList[leftState.hash()]) {
-                    shorterLeft = true;
-                }
-                priorityQueue.push_back(leftState);
-                push_heap(priorityQueue.begin(), priorityQueue.end(), comp_astar);
-                costList[leftState.hash()] = leftState.getFCost();
-            }
-        }
-
-        // if any shorter paths exist, remove the longer ones from the queue - room for optimization
-        if (shorterUp || shorterRight || shorterDown || shorterLeft) {
-            auto it = priorityQueue.begin();
-            while (it != priorityQueue.end())
-            {
-                if ((it->stateMatch(upState) && it->getFCost() > costList[upState.hash()] && shorterUp) ||
-                    (it->stateMatch(rightState) && it->getFCost() > costList[rightState.hash()] && shorterRight) ||
-                    (it->stateMatch(downState) && it->getFCost() > costList[downState.hash()] && shorterDown) ||
-                    (it->stateMatch(leftState) && it->getFCost() > costList[leftState.hash()] && shorterLeft)) {
-                    numOfDeletionsFromMiddleOfHeap++;
-                    // since erase invalidates the iterator, use returned iterator
-                    it = priorityQueue.erase(it);
-                }
-                // increment only if the iterator has not been invalidated
-                else {
-                    it++;
-                }
-            }
-            make_heap(priorityQueue.begin(), priorityQueue.end(), comp_astar);
-        }
-
+        add_child_state(upState, currentState.canMoveUp(), true, numOfDeletionsFromMiddleOfHeap);
+        add_child_state(rightState, currentState.canMoveRight(), true, numOfDeletionsFromMiddleOfHeap);
+        add_child_state(downState, currentState.canMoveDown(), true, numOfDeletionsFromMiddleOfHeap);
+        add_child_state(leftState, currentState.canMoveLeft(), true, numOfDeletionsFromMiddleOfHeap);
 
         // keep track of the maximum queue length
-        if (maxQLength < priorityQueue.size()) {
-            maxQLength = (int) priorityQueue.size();
-        }
-
-//        cout << endl << "<<<<< ENTRY #" << entries << " >>>>>>" << endl;
-//
-//        cout << endl << "<<<<< CURRENT STATE >>>>>>" << endl;
-//
-//        print_state(currentState);
-//
-//        cout << endl << "<<<<< STATE OF QUEUE (" << priorityQueue.size() << ") >>>>>>" << endl;
-//
-//        print_pq(priorityQueue);
-
-//        getchar();
-
-        entries++;
-
-
+        if (maxQLength < priorityQueue.size()) maxQLength = (int) priorityQueue.size();
     }
 
     // end of simulation
     actualRunningTime = ((float) (clock() - startTime) / CLOCKS_PER_SEC);
     return path;
-
 }
-
-// debug notes:
-// 1. be careful when erasing while iterating
-// 2.

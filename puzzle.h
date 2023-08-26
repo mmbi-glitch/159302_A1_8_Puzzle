@@ -10,17 +10,12 @@ using namespace std;
 
 enum heuristicFunction{misplacedTiles, manhattanDistance};
 
-enum direction{north, east, south, west};
-
 class Puzzle{
         
 private:
 
     string path;
-    direction direction;
     string strBoard;
-    int priority;
-    int entry;
     int pathLength;
     int hCost;
     int fCost;
@@ -33,24 +28,21 @@ public:
 
     // --------------- constructors ---------------- //
 
+    // default constructor
+    Puzzle() = default;
     // copy constructor - for making a deep copy of an existing state
     Puzzle(const Puzzle &p);
-    // default constructor - for making a puzzle from an initial and goal state
+    // normal constructor - for making a puzzle from an initial and goal state
     Puzzle(string const elements, string const goal);
 
     // --------------- setters ------------------ //
 
     inline void setDepth(int d) { depth = d; }
-    inline void setEntry(int e) { entry = e; }
-    inline void setPriority(int p) { priority = p; }
 
     // --------------- getters ------------------ //
 
-    inline enum direction getDir() { return direction; }
     inline const string getPath() { return path; }
     inline int getDepth() { return depth; }
-    inline int getPriority() { return priority; }
-    inline int getEntry() { return entry; }
     inline int getLength() { return pathLength; }
     inline int getFCost() { return fCost; }
     inline int getHCost() { return hCost; }
