@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <CustomBuild Include="U:\Saad_Uni\MasseyCourses\Y3S2-Courses\159302-ArtificialIntelligence\Assignments\Assignment1\159302_A1\build\CMakeFiles\e58c95dab20da13898e42e423b739e1d\generate.stamp.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="CMake Rules">
+      <UniqueIdentifier>{38217A23-259C-3291-ADC5-9B993349CAC6}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>

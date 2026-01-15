@@ -1,0 +1,10 @@
+^U:\SAAD_UNI\MASSEYCOURSES\Y3S2-COURSES\159302-ARTIFICIALINTELLIGENCE\ASSIGNMENTS\ASSIGNMENT1\159302_A1\CMAKELISTS.TXT
+setlocal
+"C:\Program Files\CMake\bin\cmake.exe" -SU:/Saad_Uni/MasseyCourses/Y3S2-Courses/159302-ArtificialIntelligence/Assignments/Assignment1/159302_A1 -BU:/Saad_Uni/MasseyCourses/Y3S2-Courses/159302-ArtificialIntelligence/Assignments/Assignment1/159302_A1/build --check-stamp-file U:/Saad_Uni/MasseyCourses/Y3S2-Courses/159302-ArtificialIntelligence/Assignments/Assignment1/159302_A1/build/CMakeFiles/generate.stamp
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
